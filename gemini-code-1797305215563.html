@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard Kegiatan P3K - Bidang Yankes Dinkes Sleman</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+    body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #f1f5f9; }
+  </style>
+</head>
+<body class="text-slate-800">
+
+  <!-- NAVBAR -->
+  <header class="bg-teal-800 text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="bg-white text-teal-800 p-2.5 rounded-xl shadow-sm">
+          <i class="fa-solid fa-kit-medical text-2xl"></i>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight">Dashboard Kegiatan P3K</h1>
+          <p class="text-xs sm:text-sm text-teal-100">Bidang Pelayanan Kesehatan • Dinas Kesehatan Kabupaten Sleman</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <span id="userBadge" class="hidden text-xs sm:text-sm bg-teal-900/70 px-3 py-1.5 rounded-lg border border-teal-600">
+          <i class="fa-solid fa-user-check mr-1.5 text-emerald-300"></i><span id="userNameDisplay"></span>
+        </span>
+        <button id="btnAddModal" onclick="openFormModal()" class="hidden bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-semibold px-4 py-2 rounded-lg shadow transition flex items-center gap-2">
+          <i class="fa-solid fa-plus"></i> Tambah Kegiatan
+        </button>
+        <button id="btnLoginModal" onclick="openLoginModal()" class="bg-white text-teal-800 hover:bg-teal-50 text-sm font-semibold px-4 py-2 rounded-lg shadow transition flex items-center gap-2">
+          <i class="fa-solid fa-right-to-bracket"></i> Login Petugas
+        </button>
+        <button id="btnLogout" onclick="logout()" class="hidden bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold px-4 py-2 rounded-lg shadow transition flex items-center gap-2">
+          <i class="fa-solid fa-right-from-bracket"></i> Logout
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- STATISTIK RINGKAS -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex items-center justify-between">
+        <div>
+          <p class="text-xs font-medium text-slate-500 uppercase">Total Kegiatan</p>
+          <p id="statTotal" class="text-2xl font-bold text-slate-800 mt-1">0</p>
+        </div>
+        <div class="w-11 h-11 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center text-lg">
+          <i class="fa-solid fa-calendar-days"></i>
+        </div>
+      </div>
+
+      <div class="bg-white p-4 rounded-xl shadow-sm border border-amber-200 flex items-center justify-between">
+        <div>
+          <p class="text-xs font-medium text-amber-600 uppercase">Terjadwal</p>
+          <p id="statTerjadwal" class="text-2xl font-bold text-amber-700 mt-1">0</p>
+        </div>
+        <div class="w-11 h-11 rounded-lg bg-amber-100 text-amber-600 flex items-center justify-center text-lg">
+          <i class="fa-solid fa-clock"></i>
+        </div>
+      </div>
+
+      <div class="bg-white p-4 rounded-xl shadow-sm border border-sky-200 flex items-center justify-between">
+        <div>
+          <p class="text-xs font-medium text-sky-600 uppercase">Berlangsung</p>
+          <p id="statBerlangsung" class="text-2xl font-bold text-sky-700 mt-1">0</p>
+        </div>
+        <div class="w-11 h-11 rounded-lg bg-sky-100 text-sky-600 flex items-center justify-center text-lg">
+          <i class="fa-solid fa-truck-medical"></i>
+        </div>
+      </div>
+
+      <div class="bg-white p-4 rounded-xl shadow-sm border border-emerald-200 flex items-center justify-between">
+        <div>
+          <p class="text-xs font-medium text-emerald-600 uppercase">Selesai</p>
+          <p id="statSelesai" class="text-2xl font-bold text-emerald-700 mt-1">0</p>
+        </div>
+        <div class="w-11 h-11 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center text-lg">
+          <i class="fa-solid fa-circle-check"></i>
+        </div>
+      </div>
+    </div>
+
+    <!-- FILTER & PENCARIAN -->
+    <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex flex-col sm:flex-row gap-3 justify-between items-center">
+      <div class="relative w-full sm:w-96">
+        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3 text-slate-400 text-sm"></i>
+        <input type="text" id="searchInput" onkeyup="renderTable()" placeholder="Cari kegiatan, pemohon, no. surat, lokasi, petugas..."
+          class="w-full pl-10 pr-4 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500">
+      </div>
+      <div class="flex items-center gap-2 w-full sm:w-auto">
+        <select id="statusFilter" onchange="renderTable()" class="w-full sm:w-48 text-sm border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-teal-500">
+          <option value="ALL">Semua Status</option>
+          <option value="Terjadwal">Terjadwal</option>
+          <option value="Berlangsung">Berlangsung</option>
+          <option value="Selesai">Selesai</option>
+        </select>
+        <button onclick="fetchData()" title="Muat Ulang Data" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3.5 py-2 rounded-lg text-sm transition">
+          <i class="fa-solid fa-rotate"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- TABEL KEGIATAN -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase tracking-wider">
+              <th class="py-3.5 px-4">No</th>
+              <th class="py-3.5 px-4">Kegiatan & No. Surat</th>
+              <th class="py-3.5 px-4">Pemohon</th>
+              <th class="py-3.5 px-4">Lokasi & Waktu</th>
+              <th class="py-3.5 px-4">Petugas P3K</th>
+              <th class="py-3.5 px-4">Keterangan</th>
+              <th class="py-3.5 px-4">Status</th>
+              <th id="thAksi" class="py-3.5 px-4 text-center hidden">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody" class="divide-y divide-slate-200 text-sm">
+            <tr>
+              <td colspan="8" class="py-10 text-center text-slate-400">
+                <i class="fa-solid fa-spinner fa-spin mr-2"></i>Memuat data dari Google Sheets...
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <!-- MODAL LOGIN -->
+  <div id="loginModal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
+      <div class="flex justify-between items-center mb-4">
+        <h2 class="text-lg font-bold text-slate-800"><i class="fa-solid fa-lock text-teal-700 mr-2"></i>Login Petugas Yankes</h2>
+        <button onclick="closeLoginModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-xl"></i></button>
+      </div>
+      <form onsubmit="handleLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Username</label>
+          <input type="text" id="loginUser" required class="w-full border border-slate-300 rounded-lg px-3.5 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Password</label>
+          <input type="password" id="loginPass" required class="w-full border border-slate-300 rounded-lg px-3.5 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none">
+        </div>
+        <p id="loginError" class="text-xs text-rose-600 hidden"></p>
+        <button type="submit" id="btnSubmitLogin" class="w-full bg-teal-700 hover:bg-teal-800 text-white font-semibold py-2.5 rounded-lg text-sm transition">
+          Masuk
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL FORM TAMBAH / EDIT -->
+  <div id="formModal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-50 p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-xl my-8">
+      <div class="flex justify-between items-center mb-4 border-b pb-3">
+        <h2 id="formTitle" class="text-lg font-bold text-slate-800">Tambah Kegiatan P3K</h2>
+        <button onclick="closeFormModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-xl"></i></button>
+      </div>
+      <form onsubmit="handleSaveData(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <input type="hidden" id="editId">
+
+        <div class="sm:col-span-2">
+          <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Nama Kegiatan *</label>
+          <input type="text" id="fKegiatan" required placeholder="Contoh: P3K Upacara Hari Jadi Sleman"
+            class="w-full border border-slate-300 rounded-lg px-3.5 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none">
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Pemohon / Instansi *</label>
+          <input type="text" id="fPemohon" required placeholder="Contoh: Setda Kab. Sleman"
+            class="w-full border border-slate-300 rounded-lg px-3.5 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none">
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Nomor Surat *</label>
+          <input type="text" id="fNomorSurat" required placeholder="Contoh: 440/1234/2026"
+            class="w-full border border-slate-300 rounded-lg px-3.5 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none">
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Lokasi Kegiatan *</label>
+          <input type="text" id="fLokasi" required placeholder="Contoh: Lapangan Denggung"
+            class="w-full border border-slate-300 rounded-lg px-3.5 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none">
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Waktu Pelaksanaan *</label>
+          <input type="text" id="fWaktu" required placeholder="Contoh: 15 Des 2026, 07.00 - 12.00 WIB"
+            class="w-full border border-slate-300 rounded-lg px-3.5 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none">
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Petugas / Tim P3K *</label>
+          <input type="text" id="fPetugas" required placeholder="Contoh: Tim PSC 119 SES & Puskesmas Sleman"
+            class="w-full border border-slate-300 rounded-lg px-3.5 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none">
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Status Kegiatan *</label>
+          <select id="fStatus" required class="w-full border border-slate-300 rounded-lg px-3.5 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none">
+            <option value="Terjadwal">Terjadwal</option>
+            <option value="Berlangsung">Berlangsung</option>
+            <option value="Selesai">Selesai</option>
+          </select>
+        </div>
+
+        <div class="sm:col-span-2">
+          <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Keterangan / Armada</label>
+          <textarea id="fKeterangan" rows="2" placeholder="Contoh: 1 Unit Ambulans + Kit Emergency"
+            class="w-full border border-slate-300 rounded-lg px-3.5 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none"></textarea>
+        </div>
+
+        <div class="sm:col-span-2 flex justify-end gap-2 pt-2 border-t">
+          <button type="button" onclick="closeFormModal()" class="px-4 py-2 text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg">Batal</button>
+          <button type="submit" id="btnSaveData" class="px-5 py-2 text-sm font-semibold text-white bg-teal-700 hover:bg-teal-800 rounded-lg">Simpan Data</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // TEMPEL URL WEB APP GOOGLE APPS SCRIPT ANDA DI BAWAH INI:
+    const API_URL = "PASTE_URL_WEB_APP_APPS_SCRIPT_ANDA_DI_SINI";
+    // =========================================================================
+
+    let allData = [];
+    let currentUser = JSON.parse(localStorage.getItem("p3k_user_sleman") || "null");
+
+    document.addEventListener("DOMContentLoaded", () => {
+      updateAuthUI();
+      fetchData();
+    });
+
+    function updateAuthUI() {
+      const isLoggedIn = currentUser !== null;
+      document.getElementById("btnLoginModal").classList.toggle("hidden", isLoggedIn);
+      document.getElementById("btnLogout").classList.toggle("hidden", !isLoggedIn);
+      document.getElementById("btnAddModal").classList.toggle("hidden", !isLoggedIn);
+      document.getElementById("userBadge").classList.toggle("hidden", !isLoggedIn);
+      document.getElementById("thAksi").classList.toggle("hidden", !isLoggedIn);
+
+      if (isLoggedIn) {
+        document.getElementById("userNameDisplay").textContent = currentUser.nama;
+      }
+      renderTable();
+    }
+
+    async function fetchData() {
+      const tbody = document.getElementById("tableBody");
+      if (API_URL.includes("PASTE_URL")) {
+        tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-rose-600 font-medium">Konfigurasi belum selesai: Silakan tempel URL Web App Google Apps Script pada variabel API_URL di dalam file index.html.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = `<tr><td colspan="8" class="py-10 text-center text-slate-400"><i class="fa-solid fa-spinner fa-spin mr-2"></i>Menyinkronkan data...</td></tr>`;
+
+      try {
+        const res = await fetch(API_URL);
+        const json = await res.json();
+        if (json.status === "success") {
+          allData = json.data.reverse(); // Data terbaru di atas
+          updateStats();
+          renderTable();
+        }
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-rose-600">Gagal memuat data. Pastikan deployment Apps Script diset ke "Siapa saja (Anyone)".</td></tr>`;
+      }
+    }
+
+    function updateStats() {
+      document.getElementById("statTotal").textContent = allData.length;
+      document.getElementById("statTerjadwal").textContent = allData.filter(d => d.status === "Terjadwal").length;
+      document.getElementById("statBerlangsung").textContent = allData.filter(d => d.status === "Berlangsung").length;
+      document.getElementById("statSelesai").textContent = allData.filter(d => d.status === "Selesai").length;
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById("tableBody");
+      const keyword = document.getElementById("searchInput").value.toLowerCase();
+      const filterStatus = document.getElementById("statusFilter").value;
+      const isLoggedIn = currentUser !== null;
+
+      const filtered = allData.filter(item => {
+        const matchStatus = filterStatus === "ALL" || item.status === filterStatus;
+        const text = `${item.kegiatan} ${item.pemohon} ${item.nomor_surat} ${item.lokasi} ${item.petugas} ${item.keterangan}`.toLowerCase();
+        return matchStatus && text.includes(keyword);
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="py-10 text-center text-slate-400">Tidak ada data kegiatan yang sesuai.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((item, idx) => {
+        let badgeClass = "bg-slate-100 text-slate-700";
+        if (item.status === "Terjadwal") badgeClass = "bg-amber-100 text-amber-800 border border-amber-200";
+        if (item.status === "Berlangsung") badgeClass = "bg-sky-100 text-sky-800 border border-sky-200 animate-pulse";
+        if (item.status === "Selesai") badgeClass = "bg-emerald-100 text-emerald-800 border border-emerald-200";
+
+        const actionCell = isLoggedIn ? `
+          <td class="py-3.5 px-4 text-center whitespace-nowrap">
+            <button onclick='openFormModal(${JSON.stringify(item).replace(/'/g, "&#39;")})' class="text-sky-600 hover:text-sky-800 p-1.5" title="Edit">
+              <i class="fa-solid fa-pen-to-square"></i>
+            </button>
+            <button onclick="deleteData('${item.id}')" class="text-rose-600 hover:text-rose-800 p-1.5" title="Hapus">
+              <i class="fa-solid fa-trash"></i>
+            </button>
+          </td>` : "";
+
+        return `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="py-3.5 px-4 text-slate-500 font-medium">${idx + 1}</td>
+            <td class="py-3.5 px-4">
+              <div class="font-semibold text-slate-800">${escapeHtml(item.kegiatan)}</div>
+              <div class="text-xs text-teal-700 font-mono mt-0.5"><i class="fa-regular fa-file-lines mr-1"></i>${escapeHtml(item.nomor_surat)}</div>
+            </td>
+            <td class="py-3.5 px-4 text-slate-700">${escapeHtml(item.pemohon)}</td>
+            <td class="py-3.5 px-4">
+              <div class="text-slate-800 font-medium"><i class="fa-solid fa-location-dot text-rose-500 mr-1"></i>${escapeHtml(item.lokasi)}</div>
+              <div class="text-xs text-slate-500 mt-0.5"><i class="fa-regular fa-clock mr-1"></i>${escapeHtml(item.waktu)}</div>
+            </td>
+            <td class="py-3.5 px-4 text-slate-700">${escapeHtml(item.petugas)}</td>
+            <td class="py-3.5 px-4 text-slate-600 text-xs max-w-xs">${escapeHtml(item.keterangan || "-")}</td>
+            <td class="py-3.5 px-4 whitespace-nowrap">
+              <span class="px-2.5 py-1 rounded-full text-xs font-semibold ${badgeClass}">${escapeHtml(item.status)}</span>
+            </td>
+            ${actionCell}
+          </tr>
+        `;
+      }).join("");
+    }
+
+    // AUTH FUNCTIONS
+    function openLoginModal() {
+      document.getElementById("loginError").classList.add("hidden");
+      document.getElementById("loginModal").classList.remove("hidden");
+      document.getElementById("loginModal").classList.add("flex");
+    }
+
+    function closeLoginModal() {
+      document.getElementById("loginModal").classList.add("hidden");
+      document.getElementById("loginModal").classList.remove("flex");
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const btn = document.getElementById("btnSubmitLogin");
+      const errBox = document.getElementById("loginError");
+      btn.disabled = true;
+      btn.textContent = "Memverifikasi...";
+      errBox.classList.add("hidden");
+
+      try {
+        const res = await fetch(API_URL, {
+          method: "POST",
+          body: JSON.stringify({
+            action: "login",
+            username: document.getElementById("loginUser").value.trim(),
+            password: document.getElementById("loginPass").value.trim()
+          })
+        });
+        const json = await res.json();
+        if (json.status === "success") {
+          currentUser = json.user;
+          localStorage.setItem("p3k_user_sleman", JSON.stringify(currentUser));
+          closeLoginModal();
+          updateAuthUI();
+        } else {
+          errBox.textContent = json.message;
+          errBox.classList.remove("hidden");
+        }
+      } catch (err) {
+        errBox.textContent = "Terjadi kesalahan koneksi ke server Google Sheets.";
+        errBox.classList.remove("hidden");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Masuk";
+      }
+    }
+
+    function logout() {
+      if (confirm("Keluar dari sesi petugas?")) {
+        currentUser = null;
+        localStorage.removeItem("p3k_user_sleman");
+        updateAuthUI();
+      }
+    }
+
+    // CRUD FUNCTIONS
+    function openFormModal(item = null) {
+      document.getElementById("formTitle").textContent = item ? "Edit Kegiatan P3K" : "Tambah Kegiatan P3K";
+      document.getElementById("editId").value = item ? item.id : "";
+      document.getElementById("fKegiatan").value = item ? item.kegiatan : "";
+      document.getElementById("fPemohon").value = item ? item.pemohon : "";
+      document.getElementById("fNomorSurat").value = item ? item.nomor_surat : "";
+      document.getElementById("fLokasi").value = item ? item.lokasi : "";
+      document.getElementById("fWaktu").value = item ? item.waktu : "";
+      document.getElementById("fPetugas").value = item ? item.petugas : "";
+      document.getElementById("fStatus").value = item ? item.status : "Terjadwal";
+      document.getElementById("fKeterangan").value = item ? item.keterangan : "";
+
+      document.getElementById("formModal").classList.remove("hidden");
+      document.getElementById("formModal").classList.add("flex");
+    }
+
+    function closeFormModal() {
+      document.getElementById("formModal").classList.add("hidden");
+      document.getElementById("formModal").classList.remove("flex");
+    }
+
+    async function handleSaveData(e) {
+      e.preventDefault();
+      const btn = document.getElementById("btnSaveData");
+      btn.disabled = true;
+      btn.textContent = "Menyimpan...";
+
+      const id = document.getElementById("editId").value;
+      const payload = {
+        action: id ? "update" : "create",
+        id: id,
+        kegiatan: document.getElementById("fKegiatan").value.trim(),
+        pemohon: document.getElementById("fPemohon").value.trim(),
+        nomor_surat: document.getElementById("fNomorSurat").value.trim(),
+        lokasi: document.getElementById("fLokasi").value.trim(),
+        waktu: document.getElementById("fWaktu").value.trim(),
+        petugas: document.getElementById("fPetugas").value.trim(),
+        status: document.getElementById("fStatus").value,
+        keterangan: document.getElementById("fKeterangan").value.trim()
+      };
+
+      try {
+        const res = await fetch(API_URL, {
+          method: "POST",
+          body: JSON.stringify(payload)
+        });
+        const json = await res.json();
+        if (json.status === "success") {
+          closeFormModal();
+          await fetchData();
+        } else {
+          alert("Gagal menyimpan: " + json.message);
+        }
+      } catch (err) {
+        alert("Gagal terhubung ke database Google Sheets.");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Simpan Data";
+      }
+    }
+
+    async function deleteData(id) {
+      if (!confirm("Hapus kegiatan P3K ini secara permanen dari Google Sheets?")) return;
+      try {
+        const res = await fetch(API_URL, {
+          method: "POST",
+          body: JSON.stringify({ action: "delete", id: id })
+        });
+        const json = await res.json();
+        if (json.status === "success") {
+          await fetchData();
+        } else {
+          alert(json.message);
+        }
+      } catch (err) {
+        alert("Gagal menghapus data.");
+      }
+    }
+
+    function escapeHtml(str) {
+      if (!str) return "";
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+  </script>
+</body>
+</html>
